@@ -5,6 +5,10 @@
 
 #pragma comment(lib, "ws2_32.lib")
 
+#ifndef SIO_UDP_CONNRESET
+#define SIO_UDP_CONNRESET _WSAIOW(IOC_VENDOR,12)
+#endif
+
 #define IO_EVENT_READ        1
 #define IO_EVENT_ERROR       3
 #define IO_EVENT_DISCONNECT  4
@@ -245,6 +249,21 @@ int io_register(io_context *ctx, int fd)
 
     SOCKET s = (SOCKET)fd;
 
+    BOOL b = FALSE;
+    DWORD bytes = 0;
+
+    WSAIoctl(
+        s,
+        SIO_UDP_CONNRESET,
+        &b,
+        sizeof(b),
+        NULL,
+        0,
+        &bytes,
+        NULL,
+        NULL
+    );
+
     io_fd_entry *e = io_get_entry(ctx, s);
     if (!e) {
         e = io_create_entry(ctx, s);
@@ -352,7 +371,8 @@ int io_select(io_context *ctx, int timeout_ms, void *events_ptr)
                 continue;
             }
 
-            if (err == ERROR_NETNAME_DELETED || err == WSAECONNRESET) {
+            /* その他 */
+            if (err == ERROR_NETNAME_DELETED) {
                 ev->event_type = IO_EVENT_DISCONNECT;
             } else {
                 ev->event_type = IO_EVENT_ERROR;
@@ -376,13 +396,6 @@ int io_select(io_context *ctx, int timeout_ms, void *events_ptr)
 
         /* UDP 受信イベント */
         if (ov == &e->ov_read) {
-
-            // @@@サイズゼロでも返却する
-            // if (bytes == 0) {
-            //     ev->event_type = IO_EVENT_DISCONNECT;
-            //     e->active      = 0;
-            //     continue;
-            // }
 
             udp_accept_t *pkt = (udp_accept_t *)malloc(sizeof(udp_accept_t) + bytes);
             if (!pkt) {

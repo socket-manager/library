@@ -944,7 +944,6 @@ class PureUdpManager extends CoreSocketManager
                         // 受信データを退避
                         $this->setProperties($cid, ['recv_buffer' => $w_ret]);
                     }
-                    $des['forced_dispatcher'] = false;
                 }
                 else
                 if($flg_exec === false)

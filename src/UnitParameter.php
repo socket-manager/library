@@ -178,7 +178,7 @@ class UnitParameter implements IUnitParameter
      * 
      * @param bool true（強制ディスパッチ） or false（ディスパッチなし）
      */
-    final public function setForcedDispatcher(bool $p_flag)
+    final public function setForcedDispatcher(bool $p_flag, ?string $p_cid = null)
     {
         if($this->kind !== UnitKindEnum::COMMAND)
         {
@@ -189,7 +189,13 @@ class UnitParameter implements IUnitParameter
             );
         }
 
-        $w_ret = $this->manager->setProperties($this->cid, ['forced_dispatcher' => $p_flag]);
+        $cid = $this->cid;
+        if($p_cid !== null)
+        {
+            $cid = $p_cid;
+        }
+
+        $w_ret = $this->manager->setProperties($cid, ['forced_dispatcher' => $p_flag]);
         if($w_ret === false)
         {
             throw new UnitException(
@@ -338,7 +344,7 @@ class UnitParameter implements IUnitParameter
             'queue_name' => $queue_name,
             'status_name' => $status_name
         ];
-        $w_ret = $this->manager->setProperties($this->cid, [$this->kind => $names]);
+        $w_ret = $this->manager->setProperties($this->cid, [$this->kind->value => $names]);
         if($w_ret === false)
         {
             throw new UnitException(
@@ -353,6 +359,33 @@ class UnitParameter implements IUnitParameter
             UnitExceptionEnum::ECODE_THROW_BREAK->value,
             $this
         );
+
+        return;
+    }
+
+    /**
+     * キューの開始
+     * 
+     * @param UnitKindEnum $p_kind UNIT種別
+     * @param string $p_que キュー名
+     * @param ?string $p_cid 接続ID
+     */
+    final public function queueStart(UnitKindEnum $p_kind, string $p_que, ?string $p_cid = null)
+    {
+        $cid = $this->cid;
+        if($p_cid !== null)
+        {
+            $cid = $p_cid;
+        }
+        $w_ret = $this->manager->queueStart($p_kind, $cid, $p_que);
+        if($w_ret === false)
+        {
+            throw new UnitException(
+                UnitExceptionEnum::ECODE_PROPERTY_SET_FAIL->message(),
+                UnitExceptionEnum::ECODE_PROPERTY_SET_FAIL->value,
+                $this
+            );
+        }
 
         return;
     }
